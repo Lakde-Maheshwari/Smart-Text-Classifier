@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Text Classification Microservice</title>
+    <style>
+        /* (The CSS styling goes here, as provided in the previous response) */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #4a69bd;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #555;
+            margin-top: 25px;
+        }
+        code {
+            background-color: #eee;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        input[type="submit"] {
+            background-color: #4a69bd;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        input[type="submit"]:hover {
+            background-color: #385094;
+        }
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        li {
+            padding: 5px 0;
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid #eee;
+            margin: 20px 0;
+        }
+        #result-box {
+            background-color: #e6f7ff; /* Light blue result background */
+            border: 1px solid #b3e0ff;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            min-height: 50px;
+            font-size: 1.1em;
+            word-wrap: break-word;
+        }
+        .prediction-label {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+        .POSITIVE {
+            color: green;
+        }
+        .NEGATIVE {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Real-Time Text Classification Microservice</h1>
+        
+        <h2>Live API Tester</h2>
+        <p>This form submits data directly to the <code>/api/classify/</code> endpoint for real-time classification. Results are displayed below.</p>
+        
+        <form id="classification-form"> 
+            {% csrf_token %} 
+            
+            <label for="text_input">Enter Text for Sentiment Analysis:</label><br>
+            <textarea id="text_input" name="text" rows="4" cols="50" required>This API is incredibly fast and now works perfectly on the first try!</textarea><br><br>
+            <input type="submit" value="Classify Text" onclick="classifyText(event)">
+        </form>
+        
+        <div id="result-box">
+            Waiting for input...
+        </div>
+
+        <hr>
+        
+        <h3>Project Details</h3>
+        <ul>
+            <li><strong>Endpoint:</strong> <code>/api/classify/</code></li>
+            <li><strong>Model:</strong> Hugging Face DistilBERT</li>
+            <li><strong>Framework:</strong> Django REST Framework</li>
+            <li><strong>Optimization:</strong> Global Caching for low-latency inference.</li>
+        </ul>
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.startsWith(name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        async function classifyText(event) {
+            event.preventDefault(); // Stop the form from submitting traditionally (opening a new page)
+
+            const textArea = document.getElementById('text_input');
+            const resultBox = document.getElementById('result-box');
+            const url = '/api/classify/';
+
+            const inputText = textArea.value.trim();
+
+            if (!inputText) {
+                resultBox.innerHTML = "Please enter some text to classify.";
+                return;
+            }
+
+            resultBox.innerHTML = "Processing... (Sending request to API)";
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken 
+                    },
+                    body: JSON.stringify({ text: inputText })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const prediction = data.prediction;
+                    const score = (data.score * 100).toFixed(2);
+                    
+                    // Style the prediction based on the result
+                    const styledPrediction = `<span class="prediction-label ${prediction}">${prediction}</span>`;
+
+                    resultBox.innerHTML = `
+                        <div>Prediction: ${styledPrediction}</div>
+                        <div>Confidence: ${score}%</div>
+                        <div>Model: ${data.model_used}</div>
+                    `;
+                } else {
+                    // Handle API errors (400 Bad Request, 500 Internal Error)
+                    resultBox.innerHTML = `ERROR: ${data.error || 'API Request Failed'}. Status: ${response.status}`;
+                }
+
+            } catch (error) {
+                // Handle network errors (e.g., server offline)
+                resultBox.innerHTML = `NETWORK ERROR: Could not connect to API server. ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

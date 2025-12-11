@@ -10,6 +10,12 @@ from .serializers import TextClassificationSerializer
 from .apps import SmartClassifierConfig 
 from django.conf import settings
 logger = logging.getLogger(__name__)
+from django.shortcuts import render
+
+def home_view(request):
+    """Simple view to serve the documentation/test page."""
+    # This function just renders the HTML template.
+    return render(request, 'home.html', {})
 
 class ClassifyTextView(APIView):
     """
